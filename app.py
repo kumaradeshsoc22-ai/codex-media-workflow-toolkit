@@ -1,10 +1,12 @@
 from datetime import date, datetime, time, timedelta
 import streamlit as st
+from media_workflow.auth import require_access
 from media_workflow.data import PRODUCTION_TEMPLATES, GEAR, DELIVERY_CHECKLIST, EXPORT_PRESETS
 from media_workflow.planning import make_checklist, build_schedule
 from media_workflow.exports import rows_to_csv
 
 st.set_page_config(page_title="Media Production Workflow Toolkit", page_icon="🎬", layout="wide")
+require_access()
 st.markdown("""<style>
 :root {--ink:#17212b;--muted:#687786;--accent:#d97732}
 .block-container{padding-top:2rem;max-width:1200px} h1,h2,h3{letter-spacing:-.025em}

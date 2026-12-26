@@ -1,6 +1,6 @@
 # Media Production Workflow Toolkit
 
-A free, open-source Streamlit workspace for independent filmmakers, cinematographers, and video production teams. It runs locally and needs no account, paid API, or external service.
+A free, open-source Streamlit workspace for independent filmmakers, cinematographers, and video production teams. It runs locally or on a host and requires Google sign-in with an approved email address.
 
 ## Features
 
@@ -20,8 +20,8 @@ Checklists are maintained in Streamlit session state and can be downloaded as CS
 ## Install and run
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/media-production-workflow-toolkit.git
-cd media-production-workflow-toolkit
+git clone https://github.com/kumaradeshsoc22-ai/codex-media-workflow-toolkit.git
+cd codex-media-workflow-toolkit
 python -m venv .venv
 ```
 
@@ -35,14 +35,32 @@ source .venv/bin/activate
 .venv\Scripts\Activate.ps1
 ```
 
-Install dependencies and launch:
+Install dependencies and prepare a new local secrets file:
 
 ```bash
 python -m pip install -r requirements.txt
+cp -n .streamlit/secrets.toml.example .streamlit/secrets.toml
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+### Configure sign-in before starting
+
+1. Create a Google OAuth **Web application** client in [Google Cloud](https://console.cloud.google.com/auth/clients). Configure the consent screen and add test users if required. Register exactly `http://localhost:8501/oauth2callback` for local use.
+2. In `.streamlit/secrets.toml`, set `client_id` and `client_secret` from Google. Paste the random value generated above into `cookie_secret`. Keep this ignored file private. Never commit credentials.
+3. Set `allowed_emails` to a list such as `["producer@example.com"]` using your own verified Google email addresses. Every approved user has the same workspace features. Restart Streamlit after configuration changes.
+4. For hosting, put the settings in the host's secrets manager, use a separate cookie secret and register the exact HTTPS callback URL ending in `/oauth2callback` both there and in Google Cloud.
+
+```bash
 streamlit run app.py
 ```
 
 Streamlit prints a local URL, usually `http://localhost:8501`. Stop with `Ctrl+C`.
+
+### How access works
+
+Before displaying any workspace page, the app checks configuration and uses [Streamlit OIDC](https://docs.streamlit.io/develop/concepts/connections/authentication) for sign-in. Google handles passwords. Streamlit manages the callback and identity cookie. Leave token exposure disabled. The app reads identity claims and does not save OAuth tokens or passwords.
+
+Every script run requires a verified, approved email and an unexpired identity. Missing setup keeps the workspace locked. If access expires, sign out and sign in again. Sign-out clears the current session's work, so download any CSVs first. Other open tabs can retain their own active sessions until rechecked or closed. There is no persistent project store.
 
 ## Tests
 
@@ -51,6 +69,8 @@ Run the automated unit tests from the project root:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+The access tests simulate identities. For a live check, open a private window, verify that navigation is hidden before sign-in, try an unlisted account, then use an approved account and verify CSV download and sign-out.
 
 ## Export reference notes
 
@@ -71,7 +91,7 @@ The presets are practical starting points, not guarantees of platform acceptance
 3. Connect the repository and push (replace the placeholder with your repository URL):
 
    ```bash
-   git remote add origin https://github.com/YOUR-USERNAME/media-production-workflow-toolkit.git
+   git remote add origin https://github.com/kumaradeshsoc22-ai/codex-media-workflow-toolkit.git
    git push -u origin main
    ```
 
@@ -81,6 +101,8 @@ The presets are practical starting points, not guarantees of platform acceptance
 
 ```text
 app.py                      Streamlit interface
+media_workflow/auth.py      Sign-in and access checks
+tests/test_auth.py          Workspace access tests
 media_workflow/data.py      Checklist templates and export reference
 media_workflow/planning.py  Scheduling and checklist helper functions
 media_workflow/exports.py   Safe CSV serialization helpers
